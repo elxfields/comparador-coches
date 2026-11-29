@@ -460,7 +460,7 @@ section .cc,details.box .cc{box-shadow:none}
 
 <script>
 // Versión de la app: cámbiala en cada publicación. Las ventanas abiertas la comparan con la publicada y se recargan solas.
-const APP_VER='2026-11-28.9';
+const APP_VER='2026-11-29.1';
 const T=['BEV','PHEV','HEV','Gasolina','Diésel'];
 // [clave, etiqueta, unidad, grupo, dirección (low/high/null)]
 const NUM=[
@@ -1184,24 +1184,37 @@ function bestIdx(vals,dir){const v=vals.map(x=>x==null?null:x);const f=v.filter(
 const LOGO_V='2.5.0';
 const brandSlug=m=>String(m||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim().replace(/\s+/g,'-').replace(/^mercedes$/,'mercedes-benz');
 const brandLogo=m=>`https://cdn.jsdelivr.net/gh/filippofilip95/car-logos-dataset@${LOGO_V}/logos/optimized/${brandSlug(m)}.png`;
-function pickBrand(m){S.pickBrand=m;save();renderPick();const b=$('pickbox');if(b)b.scrollIntoView({block:'start'})}
+function pickBrand(m){S.pickBrand=m;S.pickModel=null;save();renderPick();const b=$('pickbox');if(b)b.scrollIntoView({block:'start'})}
+function pickModel(k){S.pickModel=k;save();renderPick();const b=$('pickbox');if(b)b.scrollIntoView({block:'start'})}
+// Modelo sin distinguir mayúsculas ni espacios (Ioniq 5 = IONIQ 5)
+const modelKey=c=>lc(c.modelo).replace(/\s+/g,' ')||'(sin modelo)';
 function renderPick(){const L=filt(),by={},cmp=(a,b)=>a.localeCompare(b,'es',{sensitivity:'base'});
  L.forEach(c=>{const m=(c.marca||'').trim()||'(Sin marca)';(by[m]=by[m]||[]).push(c)});
  const marcas=Object.keys(by).sort(cmp),sel=S.sel.map(byId).filter(Boolean);
  $('picksum').textContent=`Elige coches para comparar (${sel.length} de 5)`;
  if(S.pickBrand&&!by[S.pickBrand])S.pickBrand=null;
  const tray=sel.length?`<div class="tray">${sel.map(c=>`<span class="chip" style="border-color:${carCol(c)};box-shadow:inset 4px 0 0 ${carCol(c)}">${imgTag(c,44,26)}<span class="cn">${esc(nm(c))}</span><button title="Quitar de la comparación" onclick="selCar(${c.id},false)">✕</button></span>`).join('')}<button onclick="S.sel=[];save();refresh()">Quitar todos</button></div>`
-  :'<p class="mu" style="margin:8px 0">Elige una marca y toca los coches que quieras comparar (hasta 5; si eliges un sexto, sale el primero).</p>';
+  :'<p class="mu" style="margin:8px 0">Elige marca, luego modelo, y toca las versiones que quieras comparar (hasta 5; si eliges un sexto, sale el primero).</p>';
  let body;
  if(!S.pickBrand){
   body=marcas.length?`<div class="bgrid">${marcas.map(m=>{const n=by[m].length,s=by[m].filter(c=>S.sel.includes(c.id)).length;
-   return `<button class="bcard${s?' on':''}" onclick="pickBrand(${esc(JSON.stringify(m))})"><span class="logo"><img src="${brandLogo(m)}" alt="${esc(m)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span class="ini" style="display:none">${esc(m.slice(0,2).toUpperCase())}</span></span><span class="bn">${esc(m)}</span><span class="mu">${n} coche${n>1?'s':''}${s?` · <b style="color:var(--ac)">${s} elegido${s>1?'s':''}</b>`:''}</span></button>`}).join('')}</div>`
+   return `<button class="bcard${s?' on':''}" onclick="pickBrand(${esc(JSON.stringify(m))})"><span class="logo"><img src="${brandLogo(m)}" alt="${esc(m)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span class="ini" style="display:none">${esc(m.slice(0,2).toUpperCase())}</span></span><span class="bn">${esc(m)}</span><span class="mu">${new Set(by[m].map(modelKey)).size} modelo${new Set(by[m].map(modelKey)).size>1?'s':''} · ${n} versi${n>1?'ones':'ón'}${s?` · <b style="color:var(--ac)">${s} elegido${s>1?'s':''}</b>`:''}</span></button>`}).join('')}</div>`
    :'<p class="mu">No hay coches (o ninguno pasa los filtros).</p>';
  }else{
-  const list=by[S.pickBrand].slice().sort((a,b)=>cmp((a.modelo||'')+' '+(a.version||''),(b.modelo||'')+' '+(b.version||'')));
-  body=`<div class="pickhead"><button onclick="pickBrand(null)">← Marcas</button><span class="logo sm"><img src="${brandLogo(S.pickBrand)}" alt="" onerror="this.style.display='none'"></span><b>${esc(S.pickBrand)}</b></div>
-  <div class="mgrid">${list.map(c=>{const on=S.sel.includes(c.id),u=carImg(c);
-   return `<button class="mcard${on?' on':''}" onclick="selCar(${c.id},${!on})" aria-pressed="${on}"><span class="ph">${u?`<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" ${imgFb(c,"this.style.display='none'")}>`:'<span class="noimg">🚗</span>'}${on?'<span class="tick">✓</span>':''}</span><span class="mn">${esc(c.modelo||'(sin modelo)')}</span><span class="mu">${esc(c.version||'')}</span><span class="mu">${c.precio?fmt(c.precio)+' €':''}${c.t?(c.precio?' · ':'')+esc(c.t):''}</span></button>`}).join('')}</div>`}
+  const all=by[S.pickBrand],grp={};all.forEach(c=>{const k=modelKey(c);(grp[k]=grp[k]||[]).push(c)});
+  if(S.pickModel&&!grp[S.pickModel])S.pickModel=null;
+  const logo=`<span class="logo sm"><img src="${brandLogo(S.pickBrand)}" alt="" onerror="this.style.display='none'"></span>`;
+  const ph=c=>{const u=c&&carImg(c);return u?`<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" ${imgFb(c,"this.style.display='none'")}>`:'<span class="noimg">🚗</span>'};
+  if(!S.pickModel){
+   const keys=Object.keys(grp).sort(cmp);
+   body=`<div class="pickhead"><button onclick="pickBrand(null)">← Marcas</button>${logo}<b>${esc(S.pickBrand)}</b><span class="mu">Elige un modelo</span></div>
+   <div class="mgrid">${keys.map(k=>{const vs=grp[k],s=vs.filter(c=>S.sel.includes(c.id)).length,pr=vs.map(c=>num(c.precio)).filter(v=>v!=null),photo=vs.find(c=>officialImg(c))||vs.find(carImg)||vs[0];
+    return `<button class="mcard${s?' on':''}" onclick="pickModel(${esc(JSON.stringify(k))})"><span class="ph">${ph(photo)}${s?`<span class="tick">${s}</span>`:''}</span><span class="mn">${esc(vs[0].modelo||'(sin modelo)')}</span><span class="mu">${vs.length} versi${vs.length>1?'ones':'ón'}${s?` · <b style="color:var(--ac)">${s} elegida${s>1?'s':''}</b>`:''}</span><span class="mu">${pr.length?'desde '+fmt(Math.min(...pr))+' €':''}</span></button>`}).join('')}</div>`;
+  }else{
+   const list=grp[S.pickModel].slice().sort((a,b)=>cmp(a.version||'',b.version||''));
+   body=`<div class="pickhead"><button onclick="pickModel(null)">← Modelos</button>${logo}<b>${esc(S.pickBrand)} ${esc(list[0].modelo||'')}</b><span class="mu">Elige versiones</span></div>
+   <div class="mgrid">${list.map(c=>{const on=S.sel.includes(c.id);
+    return `<button class="mcard${on?' on':''}" onclick="selCar(${c.id},${!on})" aria-pressed="${on}"><span class="ph">${ph(c)}${on?'<span class="tick">✓</span>':''}</span><span class="mn">${esc(c.version||'(sin versión)')}</span><span class="mu">${esc(mechLabel(c))}</span><span class="mu">${c.precio?fmt(c.precio)+' €':''}</span></button>`}).join('')}</div>`}}
  $('pick').innerHTML=tray+body}
 /* ---- gráficos de la comparativa (un color por coche) ---- */
 const carCol=c=>{const i=S.sel.indexOf(c.id);return CCOL[(i<0?0:i)%CCOL.length]};
