@@ -462,7 +462,7 @@ section .cc,details.box .cc{box-shadow:none}
 
 <script>
 // Versión de la app: cámbiala en cada publicación. Las ventanas abiertas la comparan con la publicada y se recargan solas.
-const APP_VER='2026-11-30.2';
+const APP_VER='2026-11-30.3';
 const T=['BEV','PHEV','HEV','Gasolina','Diésel'];
 // [clave, etiqueta, unidad, grupo, dirección (low/high/null)]
 const NUM=[
@@ -849,6 +849,27 @@ async function gapi(method,body,mdl){
   const qf=(er.details||[]).filter(d=>/QuotaFailure/.test(d['@type']||'')).flatMap(d=>d.violations||[]).map(v=>v.quotaId||v.quotaMetric||'').join(' ');
   throw{status:r.status,msg:String(er.message||('error HTTP '+r.status)).replace(/\.+$/,''),quota:qf.trim(),model:mdl||model(),retry:ri?parseFloat(ri.retryDelay):null,daily:/per ?day|PerDay|daily/i.test(qf+' '+(er.message||''))}}
  return j}
+// Modelos con la cuota diaria agotada: no se vuelven a probar hasta que Google la reinicia (medianoche de California = 9:00 en España).
+const GDK='cmp2_gdead';
+function msToPT(){const pt=new Date(new Date().toLocaleString('en-US',{timeZone:'America/Los_Angeles'})),n=new Date(pt);n.setHours(24,0,30,0);return n-pt}
+const hhmm=ms=>new Date(Date.now()+ms).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+function deadM(){const o=lsJ(GDK,{}),t=Date.now();Object.keys(o).forEach(k=>{if(!(o[k]>t))delete o[k]});return o}
+const gWhy=e=>e.status===503?'saturado':e.status===429?(e.daily?'sin cuota diaria':'límite por minuto'):e.status===404?'no disponible':e instanceof TypeError?'sin conexión':'fallo temporal';
+const gTemp=e=>e&&([500,502,503,504].includes(e.status)||e instanceof TypeError);
+// Prueba el modelo principal y los de respaldo. Si todos fallan, el error que manda es el más pasajero
+// (saturado > límite por minuto > cuota diaria) y e.per resume qué le pasó a cada modelo.
+async function runChain(call,step){const dead=deadM(),all=[model(),...await fallbacks()],chain=all.filter(m=>!dead[m]),errs=[];
+ for(let k=0;k<chain.length;k++){const m=chain[k];
+  try{return{j:await call(m),m}}catch(e){
+   // Solo la cuota diaria del modelo (no la de búsqueda web, que es aparte) lo deja fuera hasta mañana.
+   if(e&&e.status===429&&e.daily&&!/ground|search/i.test((e.quota||'')+' '+(e.msg||''))){dead[m]=Date.now()+msToPT();lsJs(GDK,dead)}
+   if(!(gTemp(e)||(e&&[404,429].includes(e.status))))throw e;errs.push([m,e]);
+   if(k<chain.length-1&&step)step(`${m}: ${gWhy(e)}. Probando con ${chain[k+1]}…`)}}
+ const per=[...errs.map(([m,e])=>m+': '+gWhy(e)),...all.filter(m=>dead[m]&&!errs.some(x=>x[0]===m)).map(m=>m+': sin cuota diaria hasta las '+hhmm(dead[m]-Date.now()))].join(' · ');
+ const pick=f=>(errs.find(([,e])=>f(e))||[])[1];
+ const E=pick(gTemp)||pick(e=>e.status===429&&!e.daily)||pick(e=>e.status===429)||(errs[0]&&errs[0][1])||{status:429,daily:true,msg:'Todos los modelos tienen la cuota diaria agotada',quota:'',model:all[0]};
+ if(E.status===429&&E.daily)E.wait=Math.max(60000,Math.min(...all.map(m=>dead[m]?dead[m]-Date.now():msToPT())));
+ E.per=per;throw E}
 const optErr=e=>e.status===400&&/media_?resolution|video_?metadata|fps|thinking|Unknown name|Invalid JSON payload/i.test(e.msg);
 async function countTok(url){for(const opt of[true,false]){try{const m='models/'+model(),b=reqBody(url,opt);const j=await gapi('countTokens',{generateContentRequest:Object.assign({model:m},b)});return{tok:j.totalTokens,opt}}catch(e){if(opt&&optErr(e))continue;if(e.status===400||e.status===403||e.status===404)throw e;return{tok:null,opt}}}}
 
@@ -876,12 +897,10 @@ async function runQ(){clearTimeout(qTimer);if(qBusy)return;renderQ();
   it.msg='Gemini está viendo el vídeo'+(c.tok!=null?` (~${fmtK(c.tok)} tokens)`:'')+'…';it.t0=Date.now();renderQ();
   qTick=setInterval(()=>{const el=document.getElementById('qrun');if(el)el.textContent=fmtT(Date.now()-it.t0)},1000);
   Q.last=Date.now();saveQ();
-  const chain=[model(),...await fallbacks()];let j=null,lastE=null;it.model=null;
-  for(let k=0;k<chain.length&&!j;k++){const m=chain[k];
-   try{try{j=await gapi('generateContent',reqBody(it.url,c.opt),m)}catch(e){if(c.opt&&optErr(e))j=await gapi('generateContent',reqBody(it.url,false),m);else throw e}it.model=m}
-   catch(e){lastE=e;const pasa=e&&([404,429,500,502,503,504].includes(e.status)||e instanceof TypeError);
-    if(!pasa||k===chain.length-1)throw e;
-    it.msg=`${m}: ${e.status===503?'saturado':e.status===429?'sin cuota':e.status===404?'no disponible':'fallo temporal'}. Probando con ${chain[k+1]}…`;it.t0=Date.now();renderQ()}}
+  it.model=null;
+  const r=await runChain(async m=>{try{return await gapi('generateContent',reqBody(it.url,c.opt),m)}catch(e){if(c.opt&&optErr(e))return await gapi('generateContent',reqBody(it.url,false),m);throw e}},
+   s=>{it.msg=s;it.t0=Date.now();renderQ()});
+  const j=r.j;it.model=r.m;
   const um=j.usageMetadata||{},tok=um.totalTokenCount||c.tok||0;addUse(tok,1);it.tok=tok;
   const cand=j.candidates&&j.candidates[0],txt=((cand&&cand.content&&cand.content.parts)||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
   if(!txt){it.st='err';it.msg='Gemini no devolvió datos'+(cand&&cand.finishReason?' ('+cand.finishReason+')':'');return}
@@ -890,12 +909,12 @@ async function runQ(){clearTimeout(qTimer);if(qBusy)return;renderQ();
   if(LIM.autoFicha!==false&&out.newIds.length){const n=out.newIds.filter(id=>queueFicha(id,true)).length;if(n)it.msg+=` · ${n} ficha${n>1?'s':''} a completar con internet`}
  }catch(e){
   if(e&&e.status===429){it.st='pend';it.tries=(it.tries||0)+1;
-   const w=e.daily?3600000:Math.max(15,e.retry||60*it.tries)*1000;it.next=Date.now()+w;
-   it.msg=(e.daily?'Cuota diaria de Google agotada':'Límite por minuto de Google')+'; reintento en '+fmtT(w)+'. Google dice ('+(e.model||'')+'): '+(e.quota||'')+' '+String(e.msg||'').slice(0,220)}
+   const w=e.daily?(e.wait||msToPT()):Math.max(15,e.retry||60*it.tries)*1000;it.next=Date.now()+w;
+   it.msg=(e.daily?'Cuota diaria de Google agotada en todos los modelos; se reanuda a las '+hhmm(w)+' (Google la reinicia a medianoche de California)':'Límite por minuto de Google; reintento en '+fmtT(w))+'.'+(e.per?' '+e.per+'.':'')+' Google dice ('+(e.model||'')+'): '+(e.quota||'')+' '+String(e.msg||'').slice(0,160)}
   else if(e&&([500,502,503,504].includes(e.status)||e instanceof TypeError)&&(it.tries||0)<6){
    // Google saturado o sin conexión: es temporal, se reintenta esperando cada vez más (2, 5, 15, 30, 60, 120 min)
    const w=[2,5,15,30,60,120][it.tries||0]*60000;it.tries=(it.tries||0)+1;it.st='pend';it.next=Date.now()+w;
-   it.msg=(e.status===503?'Gemini está saturado (alta demanda)':e instanceof TypeError?'Sin conexión con Google':'Fallo temporal de Google')+`; reintento ${it.tries} de 6 en ${fmtT(w)}.`}
+   it.msg=(e.status===503?'Gemini está saturado (alta demanda)':e instanceof TypeError?'Sin conexión con Google':'Fallo temporal de Google')+`; reintento ${it.tries} de 6 en ${fmtT(w)}.`+(e.per?' '+e.per+'.':'')}
   else{it.st='err';it.msg='Error: '+((e&&e.msg)||(e&&e.message)||String(e))}
  }finally{clearInterval(qTick);delete it.force;qBusy=false;saveQ();renderQ();if(reloadWanted){syncNow().finally(()=>location.reload());return}schedule(500)}}
 
@@ -985,11 +1004,8 @@ async function doFicha(it,u){const c=byId(it.car);if(!c){it.st='err';it.msg='Ese
  it.msg=web?'Gemini está buscando en internet…':'Gemini está completando la ficha (sin búsqueda web)…';it.t0=Date.now();renderQ();Q.last=Date.now();saveQ();
  clearInterval(qTick);qTick=setInterval(()=>{const el=document.getElementById('qrun');if(el)el.textContent=fmtT(Date.now()-it.t0)},1000);
  const body={contents:[{role:'user',parts:[{text:fichaPrompt(c,miss,missEq,web)}]}],generationConfig:{temperature:0.1}};if(web)body.tools=[{google_search:{}}];
- const chain=[model(),...await fallbacks()];let j=null;it.model=null;
- try{for(let k=0;k<chain.length&&!j;k++){const m=chain[k];
-  try{j=await gapi('generateContent',body,m);it.model=m}
-  catch(e){const pasa=e&&([404,429,500,502,503,504].includes(e.status)||e instanceof TypeError);if(!pasa||k===chain.length-1)throw e;
-   it.msg=`${m}: ${e.status===503?'saturado':e.status===429?'sin cuota':e.status===404?'no disponible':'fallo temporal'}. Probando con ${chain[k+1]}…`;renderQ()}}}
+ let j=null;it.model=null;
+ try{const r=await runChain(m=>gapi('generateContent',body,m),s=>{it.msg=s;renderQ()});j=r.j;it.model=r.m}
  catch(e){
   // Todos los modelos rechazan la búsqueda por cuota (los vídeos sí funcionan): tras dos intentos, 24 h sin búsqueda.
   if(web&&e&&e.status===429&&!e.daily&&gsMode()==='auto'){const n=(+lsGet(GSF)||0)+1;lsSet(GSF,String(n));
