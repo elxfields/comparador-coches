@@ -460,7 +460,7 @@ section .cc,details.box .cc{box-shadow:none}
 
 <script>
 // Versión de la app: cámbiala en cada publicación. Las ventanas abiertas la comparan con la publicada y se recargan solas.
-const APP_VER='2026-11-29.1';
+const APP_VER='2026-11-30.1';
 const T=['BEV','PHEV','HEV','Gasolina','Diésel'];
 // [clave, etiqueta, unidad, grupo, dirección (low/high/null)]
 const NUM=[
@@ -1026,6 +1026,8 @@ async function importFichasFile(file){if(!file)return;let d;
  const findCar=f=>{if(!f)return null;let c=byId(f.id);if(c&&mm(c)!==mm(f))c=null;return c||S.cars.find(x=>keyOf(x)===keyOf(f))||null};
  for(const f of d.fichas){
   const c=findCar(f);if(!c){noEnc.push([f.marca,f.modelo,f.version].filter(Boolean).join(' '));continue}
+  // Coche mal identificado (por ejemplo, Gemini lo apuntó como otro modelo): Claude indica el nombre correcto.
+  if(f.renombra&&typeof f.renombra==='object'){const antes=nm(c);['marca','modelo','version'].forEach(k=>{const v=f.renombra[k];if(typeof v==='string'&&v.trim())c[k]=v.trim().slice(0,80)});if(nm(c)!==antes)res.push(`Renombrado: «${antes}» → «${nm(c)}»`)}
   const campos=f.campos||{},fu=f.fuentes||{};let n=0;c.fsrc=c.fsrc||{};
   Object.entries(campos).forEach(([k,v])=>{if(!NUM.some(x=>x[0]===k))return;v=num(v);if(v==null)return;
    // Rellena huecos; los precios y los datos 🧠 (sin verificar) se actualizan siempre con datos con fuente.
