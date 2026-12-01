@@ -268,17 +268,29 @@ section .cc,details.box .cc{box-shadow:none}
 .sbtop li em{grid-column:1/-1;font-style:normal;font-weight:600;color:var(--ok);font-size:11.5px}
 .wb{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin:0 0 16px;box-shadow:var(--sh)}
 .wb h3{margin:0 0 8px;font-size:15px}.wb h3 .mu{font-weight:400;font-size:12.5px}
-.wbr{border-top:1px solid var(--bd)}
-.wbr>summary{flex-wrap:wrap;gap:6px 10px;padding:8px 0}
-.wbg{flex:1 1 auto;text-align:left}.wbw{flex:0 1 auto;min-width:0}.wbbar{order:3;flex:1 0 100%;height:22px}
-.wbg{font-weight:600;font-size:13px}
-.wbbar{display:flex;border-radius:6px;overflow:hidden;background:var(--card2);gap:2px}
+.wbr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;width:100%;padding:9px 0;border:0;border-top:1px solid var(--bd);border-radius:0;background:transparent;text-align:left;color:inherit;font:inherit;min-height:0;cursor:pointer}
+.wbr:hover{background:var(--card2)}
+.wbg{flex:1 1 auto;font-weight:600;font-size:13.5px}.wbw{flex:0 1 auto;min-width:0;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wbgo{color:var(--mu);font-size:18px;line-height:1}
+.wbbar{order:3;flex:1 0 100%;display:flex;height:22px;border-radius:6px;overflow:hidden;background:var(--card2);gap:2px}
 .wbbar i{display:flex;align-items:center;justify-content:center;font:700 11.5px var(--f);font-style:normal;color:#fff;min-width:18px}
-.wbw{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wbr ul{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
-.wbr li{display:grid;grid-template-columns:auto 1fr auto;gap:2px 6px;align-items:baseline;font-size:13px}
-.wbr li .mu{grid-column:2/-1;font-size:12px}
-@media (max-width:560px){.wbw{font-size:12px}}
+.cvseg{margin:0 0 14px}
+.cw{margin:0 0 16px}.cw h3{margin:0 0 8px;font-size:15px}
+.cwg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:12px}
+.cwc{background:var(--card);border:1px solid var(--bd);border-top:4px solid;border-radius:12px;padding:10px 12px 12px;box-shadow:var(--sh)}
+.cwn{font-weight:700;font-size:14px;margin-bottom:6px}.cwl{font-size:12px;color:var(--mu);margin:8px 0 5px}
+.cwchips{display:flex;flex-wrap:wrap;gap:6px}
+.chipg{display:inline-flex;align-items:baseline;gap:6px;min-height:30px;padding:5px 10px;border-radius:999px;border:1px solid var(--bd);background:var(--card2);color:var(--tx);font-weight:600;font-size:13px}
+.chipg small{font-weight:500;color:var(--mu);font-size:11.5px}
+.chipg.on{background:var(--cc);border-color:var(--cc);color:#fff}.chipg.on small{color:rgba(255,255,255,.85)}
+.gd .wbbar{margin:0 0 6px}
+.gdr{border-top:1px solid var(--bd);padding:10px 0}
+.gdh{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:6px}.gdh b{font-size:13.5px}.gdh .mu{font-size:11.5px;white-space:nowrap}
+.gdb{display:grid;grid-template-columns:minmax(0,170px) 1fr minmax(64px,auto);gap:8px;align-items:center;font-size:12.5px;margin:3px 0}
+.gdc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mu)}
+.gdt{height:12px;background:var(--card2);border-radius:4px;overflow:hidden}.gdt i{display:block;height:100%;border-radius:4px;opacity:.55}
+.gdb.best .gdt i{opacity:1}.gdb.best .gdc{color:var(--tx);font-weight:600}.gdv{text-align:right;white-space:nowrap}.gdb.best .gdv{font-weight:700;color:var(--ok)}
+.gdw{font-size:12px;color:var(--mu);margin-top:4px}
+@media (max-width:560px){.gdb{grid-template-columns:minmax(0,1fr) auto}.gdt{grid-column:1/-1;grid-row:2}}
 .sb .crown{position:absolute;top:8px;right:8px;font:700 12px/1 var(--f);background:var(--ok);color:#fff;padding:5px 8px;border-radius:6px}
 .cmpwrap{max-height:82vh;overflow:auto}
 .cc .mu>span,#cmpcharts .mu>span,.cgrid .mu>span{white-space:normal!important;display:inline-block;max-width:100%}
@@ -416,6 +428,7 @@ section .cc,details.box .cc{box-shadow:none}
 <details class="box" open id="pickbox"><summary id="picksum">Elige coches para comparar</summary>
 <div id="pick"></div>
 </details>
+<div id="cmpview"></div>
 <div id="cmpsum"></div>
 <div id="cmpcharts"></div>
 <div id="cmptblbox"><h2 style="margin-top:6px">Ficha comparada</h2><p class="mu" style="margin:-6px 0 10px">Fondo verde: el mejor valor de cada fila.</p><div class="sc cmpwrap" id="cmptbl"><table id="cmp"></table></div></div>
@@ -479,7 +492,7 @@ section .cc,details.box .cc{box-shadow:none}
 
 <script>
 // Versión de la app: cámbiala en cada publicación. Las ventanas abiertas la comparan con la publicada y se recargan solas.
-const APP_VER='2026-12-01.1';
+const APP_VER='2026-12-01.2';
 const T=['BEV','PHEV','HEV','Gasolina','Diésel'];
 // [clave, etiqueta, unidad, grupo, dirección (low/high/null)]
 const NUM=[
@@ -1331,16 +1344,20 @@ function renderCmpCharts(cars){const box=$('cmpcharts');if(!box)return;if(cars.l
  box.innerHTML=html+'</details>'}
 
 function renderCompare(){renderPick();const cars=S.sel.map(byId).filter(Boolean).map(withMech);renderCmpCharts(cars);
- $('cmptblbox').style.display=cars.length<2?'none':'';
+ // Tres vistas: Resumen (en qué gana cada uno y detalle por apartado), Gráficos y Ficha completa (tabla).
+ const cv=['res','graf','tabla'].includes(S.cview)?S.cview:'res',two=cars.length>=2;
+ $('cmpview').innerHTML=two?`<div class="seg cvseg" role="tablist">${[['res','Resumen'],['graf','Gráficos'],['tabla','Ficha completa']].map(([k,l])=>`<button role="tab" aria-selected="${cv===k}" class="${cv===k?'on':''}" onclick="setCview('${k}')">${l}</button>`).join('')}</div>`:'';
+ $('cmpsum').style.display=!two||cv==='res'?'':'none';$('cmpcharts').style.display=two&&cv==='graf'?'':'none';
+ $('cmptblbox').style.display=two&&cv==='tabla'?'':'none';
  if(cars.length<2){$('cmp').innerHTML='';$('cmpsum').innerHTML=`<div class="empty"><b>Elige al menos 2 coches</b>${cars.length?'Te falta uno más para empezar la comparativa.':'Toca una marca y después los coches que quieras comparar.'}</div>`;return}
- const wins=cars.map(()=>0),W=[];let CG='';
+ const wins=cars.map(()=>0),W=[],R=[];let CG='';
  let h='<tr><th></th>'+cars.map(c=>`<th style="white-space:normal;vertical-align:bottom;min-width:170px;border-top:5px solid ${carCol(c)}">${imgTag(c,170,96)}<div style="margin-top:4px">${dot(carCol(c))}${esc(nm(c))}</div></th>`).join('')+'</tr>',g='';
  // Cada victoria se apunta con su apartado, el valor y el del segundo, para explicar dónde y por cuánto gana.
  const win=(b,vals,dir,l,show)=>{if(b<0)return;wins[b]++;const o=vals.filter((x,i)=>i!==b&&x!=null).sort((x,y)=>dir==='high'?y-x:x-y);W.push({g:CG,l,i:b,v:vals[b],s:o[0],dir,show})};
- const row=(label,vals,dir,f,short,unit)=>{if(vals.every(v=>v==null))return '';const b=bestIdx(vals,dir);win(b,vals,dir,short||label,v=>(f?f(v):fmt(v))+(unit?' '+unit:''));return `<tr><td>${label}</td>`+vals.map((v,i)=>`<td class="${i===b?'best':''}">${f?f(v):fmt(v)}</td>`).join('')+'</tr>'};
+ const row=(label,vals,dir,f,short,unit)=>{if(vals.every(v=>v==null))return '';const b=bestIdx(vals,dir),show=v=>(f?f(v):fmt(v))+(unit?' '+unit:'');win(b,vals,dir,short||label,show);R.push({g:CG,l:short||label,vals,dir,show,b});return `<tr><td>${label}</td>`+vals.map((v,i)=>`<td class="${i===b?'best':''}">${f?f(v):fmt(v)}</td>`).join('')+'</tr>'};
  h+=`<tr><td>Tipo</td>${cars.map(c=>`<td>${esc(c.t||'–')}</td>`).join('')}</tr>`;
  h+=`<tr><td>Mecánica</td>${cars.map(c=>`<td style="white-space:normal">${esc(mechLabel(c))}</td>`).join('')}</tr>`;
- h+=row('Datos completos (%)',cars.map(c=>completeness(c)),'high',v=>v+' %');wins.fill(0);W.length=0; // tener más datos no es «ganar»
+ h+=row('Datos completos (%)',cars.map(c=>completeness(c)),'high',v=>v+' %');wins.fill(0);W.length=0;R.length=0; // tener más datos no es «ganar»
  h+=`<tr><td class="mu">Por apartado</td>${cars.map(c=>`<td class="mu" style="white-space:normal;min-width:120px">${compGroups(c).filter(([,hh,t])=>hh<t).map(([g,hh,t])=>`${esc(g)} ${hh}/${t}`).join('<br>')||'Todo completo'}</td>`).join('')}</tr>`;
  ALLN.forEach(n=>{if(n[3]!==g){g=n[3];h+=`<tr><th colspan="${cars.length+1}">${g}</th></tr>`}CG=g;h+=row(n[1]+(n[2]?' ('+n[2]+')':''),cars.map(c=>val(c,n[0])),n[4],null,n[1],n[2])});
  if(cars.some(hasCurve)){const cc=cars.filter(hasCurve);CG='Curva de carga';
@@ -1350,13 +1367,34 @@ function renderCompare(){renderPick();const cars=S.sel.map(byId).filter(Boolean)
  CG='Coste por viaje';h+=`<tr><th colspan="${cars.length+1}">Coste por viaje tipo</th></tr>`+S.trips.map(t=>row(`${esc(t.n)} (${t.km} km) €`,cars.map(c=>tripCost(c,t)),'low',null,`${t.n} (${t.km} km)`,'€')).join('');
  CG='Viajes largos';
  let rh='';S.routes.forEach(r=>CONDS.forEach(([cd,lab])=>{const sims=cars.map(c=>routeSim(c,r,cd));if(sims.every(s=>!s))return;
-  rh+=`<tr><th colspan="${cars.length+1}">${esc(r.n)} (${r.km} km) · ${lab}</th></tr>`+RMET.map(([k,l,f])=>{const vals=sims.map(s=>s?s[k]:null),b=bestIdx(vals,'low');win(b,vals,'low',`${r.n}${cd==='desf'?' con frío':''}: ${l}`,v=>f(v)+(k==='stops'?' parada'+(v===1?'':'s'):''));
+  rh+=`<tr><th colspan="${cars.length+1}">${esc(r.n)} (${r.km} km) · ${lab}</th></tr>`+RMET.map(([k,l,f])=>{const vals=sims.map(s=>s?s[k]:null),b=bestIdx(vals,'low'),rl=`${r.n}${cd==='desf'?' con frío':''}: ${l}`,show=v=>f(v)+(k==='stops'?' parada'+(v===1?'':'s'):'');win(b,vals,'low',rl,show);R.push({g:CG,l:rl,vals,dir:'low',show,b});
    return `<tr><td>${l[0].toUpperCase()+l.slice(1)}</td>`+vals.map((v,i)=>`<td class="${i===b?'best':''}">${v==null?'–':(sims[i].est?'≈ ':'')+f(v)}</td>`).join('')+'</tr>'}).join('')}));
  if(rh)h+=rh+`<tr><td colspan="${cars.length+1}" class="mu" style="white-space:normal">≈ = estimado: falta el consumo real en autopista o el tiempo de carga y se calcula a partir de otros datos (ajustes en Ajustes → Rutas largas). Pulsa «Completar ficha» para buscar los datos reales.</td></tr>`;
  g='';EQ.forEach(e=>{const vals=cars.map(c=>c.eq&&EQV(c.eq[e[0]])?c.eq[e[0]]:null);if(vals.every(v=>v==null))return;if(e[2]!==g){g=e[2];h+=`<tr><th colspan="${cars.length+1}">${g}</th></tr>`}h+=`<tr><td>${esc(e[1])}</td>`+vals.map(v=>`<td class="${v===true?'best':v==null?'mu':''}">${v==null?'No se sabe':v==='o'?'Opcional':v?'✓ Sí':'✗ No'}</td>`).join('')+'</tr>'});
  $('cmp').innerHTML=h;
  const mx=Math.max(...wins),lead=wins.filter(w=>w===mx).length===1&&mx>0;
- $('cmpsum').innerHTML=`<div class="board">${cars.map((c,i)=>`<div class="sb${lead&&wins[i]===mx?' lead':''}"><div class="sbph" style="border-color:${carCol(c)}">${photo(c)}</div>${lead&&wins[i]===mx?'<span class="crown">Gana la comparativa</span>':''}<div class="sbb"><div class="sbn">${dot(carCol(c))}${esc(nm(c))}</div><div class="sbw">${wins[i]}<small>dato${wins[i]===1?'':'s'} donde es el mejor</small></div>${winTop(W,i)}</div></div>`).join('')}</div>`+winBoard(cars,W)}
+ if(S.cgrp&&!R.some(r=>r.g===S.cgrp))S.cgrp=null;
+ if(S.cgrp){$('cmpsum').innerHTML=grpDetail(cars,R.filter(r=>r.g===S.cgrp),W);return}
+ $('cmpsum').innerHTML=`<div class="board">${cars.map((c,i)=>`<div class="sb${lead&&wins[i]===mx?' lead':''}"><div class="sbph" style="border-color:${carCol(c)}">${photo(c)}</div>${lead&&wins[i]===mx?'<span class="crown">Gana la comparativa</span>':''}<div class="sbb"><div class="sbn">${dot(carCol(c))}${esc(nm(c))}</div><div class="sbw">${wins[i]}<small>dato${wins[i]===1?'':'s'} donde es el mejor</small></div>${winTop(W,i)}</div></div>`).join('')}</div>`+carWins(cars,W)+winBoard(cars,W)}
+function setCview(k){S.cview=k;S.cgrp=null;save();renderCompare()}
+function openGrp(g){S.cgrp=g;save();renderCompare();const b=$('cmpsum');if(b)b.scrollIntoView({block:'start'})}
+// Ganadores de un apartado: cuántos datos gana cada coche y cuál gana más (-1 si empatan).
+function grpWins(cars,W,g){const n=cars.map((c,i)=>W.filter(w=>w.g===g&&w.i===i).length),mx=Math.max(...n);return{n,top:mx>0&&n.filter(x=>x===mx).length===1?n.indexOf(mx):-1}}
+const grpBtn=(g,inner,cls)=>`<button class="${cls}" onclick="openGrp(${esc(JSON.stringify(g))})">${inner}</button>`;
+// Resumen por coche: apartados que gana y apartados donde gana algún dato; cada uno abre su detalle.
+function carWins(cars,W){const gs=[...new Set(W.map(w=>w.g))];if(!gs.length)return'';const gw=Object.fromEntries(gs.map(g=>[g,grpWins(cars,W,g)])),tot=g=>W.filter(w=>w.g===g).length;
+ return `<div class="cw"><h3>En qué gana cada uno</h3><div class="cwg">${cars.map((c,i)=>{const top=gs.filter(g=>gw[g].top===i),some=gs.filter(g=>gw[g].top!==i&&gw[g].n[i]);
+  return `<div class="cwc" style="border-top-color:${carCol(c)}"><div class="cwn">${dot(carCol(c))}${esc(nm(c))}</div>
+  ${top.length?`<div class="cwl">Gana en</div><div class="cwchips">${top.map(g=>grpBtn(g,`${esc(g)}<small>${gw[g].n[i]} de ${tot(g)}</small>`,'chipg on" style="--cc:'+carCol(c))).join('')}</div>`:'<div class="cwl">No gana ningún apartado</div>'}
+  ${some.length?`<div class="cwl">También es el mejor en algún dato de</div><div class="cwchips">${some.map(g=>grpBtn(g,`${esc(g)}<small>${gw[g].n[i]} de ${tot(g)}</small>`,'chipg')).join('')}</div>`:''}</div>`}).join('')}</div></div>`}
+// Pantalla de un apartado: cada dato con una barra por coche, el mejor marcado y su ventaja.
+function grpDetail(cars,rows,W){const g=S.cgrp,{n,top}=grpWins(cars,W,g);
+ const bars=rows.map(r=>{const mxv=Math.max(...r.vals.filter(v=>v!=null).map(Math.abs),0)||1,w=W.find(x=>x.g===g&&x.l===r.l);
+  return `<div class="gdr"><div class="gdh"><b>${esc(r.l)}</b><span class="mu">${r.dir==='low'?'menos es mejor':r.dir==='high'?'más es mejor':''}</span></div>
+  ${cars.map((c,i)=>{const v=r.vals[i],best=i===r.b;return `<div class="gdb${best?' best':''}"><span class="gdc" title="${esc(nm(c))}">${dot(carCol(c))}${esc(nm(c))}</span><span class="gdt">${v==null?'':`<i style="width:${Math.max(3,100*Math.abs(v)/mxv)}%;background:${carCol(c)}"></i>`}</span><span class="gdv">${v==null?'<span class="mu">Sin dato</span>':(best?'✓ ':'')+esc(r.show(v))}</span></div>`}).join('')}
+  <div class="gdw">${w?`${dot(carCol(cars[w.i]))}Gana ${esc(nm(cars[w.i]))} · ${winGap(w)}`:r.vals.filter(v=>v!=null).length<2?'Faltan datos para comparar':'Empate'}</div></div>`}).join('');
+ return `<div class="wb gd"><div class="pickhead"><button onclick="openGrp(null)">← Resumen</button><b>${esc(g)}</b><span class="mu">${top>=0?'Gana '+esc(nm(cars[top])):'Empate'}</span></div>
+ <span class="wbbar">${cars.map((c,i)=>n[i]?`<i style="flex:${n[i]};background:${carCol(c)}" title="${esc(nm(c))}: ${n[i]}">${n[i]}</i>`:'').join('')}</span>${bars}</div>`}
 // Ventaja sobre el segundo: «12 % mejor» (o la diferencia si el segundo es 0); sin segundo, «único con el dato».
 function winGap(w){if(w.s==null)return'único con el dato';const d=w.dir==='high'?w.v-w.s:w.s-w.v;if(!w.s)return'mejor por '+w.show(Math.abs(d));const p=Math.round(100*d/Math.abs(w.s));return p>=1?p+' % mejor':'por poco'}
 const winRel=w=>w.s==null||!w.s?0:Math.abs(w.v-w.s)/Math.abs(w.s);
@@ -1365,9 +1403,8 @@ function winTop(W,i){const t=W.filter(w=>w.i===i).sort((a,b)=>winRel(b)-winRel(a
  return t.length?`<ul class="sbtop">${t.map(w=>`<li><span>${esc(w.l)}</span><b>${esc(w.show(w.v))}</b><em>${winGap(w)}</em></li>`).join('')}</ul>`:''}
 // Una franja por apartado repartida entre los coches según los datos que gana cada uno; al tocarla, el detalle.
 function winBoard(cars,W){const gs=[...new Set(W.map(w=>w.g))];if(!gs.length)return'';
- return `<div class="wb"><h3>Dónde gana cada uno <span class="mu">· toca un apartado para ver por qué</span></h3>${gs.map(g=>{const ws=W.filter(w=>w.g===g),n=cars.map((c,i)=>ws.filter(w=>w.i===i).length),mx=Math.max(...n),top=n.filter(x=>x===mx).length===1?n.indexOf(mx):-1;
-  return `<details class="wbr"><summary><span class="wbg">${esc(g)}</span><span class="wbbar">${cars.map((c,i)=>n[i]?`<i style="flex:${n[i]};background:${carCol(c)}" title="${esc(nm(c))}: ${n[i]}">${n[i]}</i>`:'').join('')}</span><span class="wbw">${top>=0?dot(carCol(cars[top]))+esc(nm(cars[top])):'Empate'}</span></summary>
-  <ul>${ws.map(w=>`<li>${dot(carCol(cars[w.i]))}<span class="wl">${esc(w.l)}</span><b>${esc(w.show(w.v))}</b><span class="mu">${esc(nm(cars[w.i]))} · ${winGap(w)}${w.s!=null?' (el siguiente: '+esc(w.show(w.s))+')':''}</span></li>`).join('')}</ul></details>`}).join('')}</div>`}
+ return `<div class="wb"><h3>Apartado por apartado <span class="mu">· toca uno para ver el detalle</span></h3>${gs.map(g=>{const {n,top}=grpWins(cars,W,g);
+  return grpBtn(g,`<span class="wbg">${esc(g)}</span><span class="wbw">${top>=0?dot(carCol(cars[top]))+esc(nm(cars[top])):'Empate'}</span><span class="wbgo">›</span><span class="wbbar">${cars.map((c,i)=>n[i]?`<i style="flex:${n[i]};background:${carCol(c)}" title="${esc(nm(c))}: ${n[i]}">${n[i]}</i>`:'').join('')}</span>`,'wbr')}).join('')}</div>`}
 
 /* ---- ranking ---- */
 function scoreList(L){const rng={};ALLN.forEach(n=>{const v=L.map(c=>val(c,n[0])).filter(x=>x!=null);rng[n[0]]=v.length?[Math.min(...v),Math.max(...v)]:null});
