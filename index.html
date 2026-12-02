@@ -492,7 +492,7 @@ section .cc,details.box .cc{box-shadow:none}
 
 <script>
 // Versión de la app: cámbiala en cada publicación. Las ventanas abiertas la comparan con la publicada y se recargan solas.
-const APP_VER='2026-12-01.2';
+const APP_VER='2026-12-02.1';
 const T=['BEV','PHEV','HEV','Gasolina','Diésel'];
 // [clave, etiqueta, unidad, grupo, dirección (low/high/null)]
 const NUM=[
@@ -790,7 +790,7 @@ function copyPrompt(){const t=promptText();const done=()=>{$('mlog').textContent
  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,()=>{$('vjson').value=t;$('mlog').textContent='No pude copiar al portapapeles: el prompt está en la caja de texto, cópialo desde ahí.'});
  else{$('vjson').value=t;$('mlog').textContent='El prompt está en la caja de texto, cópialo desde ahí.'}}
 function normT(v){if(!v)return null;const s=String(v).toLowerCase().replace('é','e');return T.find(t=>t.toLowerCase().replace('é','e')===s)||null}
-function keyOf(o){return[o.marca,o.modelo,o.version].map(x=>String(x||'').toLowerCase().trim()).join('|')}
+function keyOf(o){return[bkey(o.marca),nkey(o.modelo),String(o.version||'').toLowerCase().trim()].join('|')}
 function mergeOne(o,url,canal){if(!o||typeof o!=='object'||!o.modelo)return null;
  let c=S.cars.find(x=>keyOf(x)===keyOf(o)),isNew=!c,ch=[];
  if(!c){c={id:newId(),eq:{},src:[],notas:[]};S.cars.push(c)}
@@ -1074,7 +1074,7 @@ async function importFichasFile(file){if(!file)return;let d;
  try{d=JSON.parse(await file.text())}catch(e){$('mlog').textContent='Ese archivo no es un JSON válido.';return}
  if(!d||d.tipo!=='comparador-coches/fichas'||!Array.isArray(d.fichas)){$('mlog').textContent='Ese archivo no es de fichas de Claude («fichas-claude.json»).';return}
  $('mlog').textContent='Importando fichas…';const res=[],noEnc=[],fixes=[];
- const mm=o=>[o.marca,o.modelo].map(x=>String(x||'').toLowerCase().trim()).join('|');
+ const mm=o=>bkey(o.marca)+'|'+nkey(o.modelo);
  // Se busca por id solo si coinciden también marca y modelo; si no, por marca+modelo+versión.
  const findCar=f=>{if(!f)return null;let c=byId(f.id);if(c&&mm(c)!==mm(f))c=null;return c||S.cars.find(x=>keyOf(x)===keyOf(f))||null};
  for(const f of d.fichas){
@@ -1185,12 +1185,22 @@ let SY=Object.assign({url:'',tok:'',proc:!(window.matchMedia&&matchMedia('(point
 let DEV=lsGet(DEVK);if(!DEV){DEV=Math.random().toString(36).slice(2,10);lsSet(DEVK,DEV)}
 const syOn=()=>!!(SY.url&&SY.tok);
 const newId=()=>Date.now()*1000+Math.floor(Math.random()*1000);
+// Nombres unificados: la misma marca o modelo escrito de otra forma (XPENG = XPeng, C-HR+ = C-HR Plus, Mercedes = Mercedes-Benz) pasa a escribirse igual en todos los coches (la forma más usada).
+const BRAL={mercedes:'mercedesbenz',vw:'volkswagen'};
+const nkey=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\+/g,'plus').replace(/[^a-z0-9]/g,'');
+const bkey=x=>{const k=nkey(x);return BRAL[k]||k};
+function canonOf(L){const n=new Map();L.forEach(v=>n.set(v,(n.get(v)||0)+1));const low=v=>(v.match(/[a-z]/g)||[]).length;
+ const up=v=>/^[A-Z0-9#]/.test(v)?1:0;
+ return [...n.keys()].sort((a,b)=>n.get(b)-n.get(a)||up(b)-up(a)||low(b)-low(a)||a.localeCompare(b))[0]}
+function normNames(){const g=(kf,f)=>{const by=new Map();S.cars.forEach(c=>{const v=String(c[f]||'').trim();if(!v)return;const k=kf(c);if(!by.has(k))by.set(k,[]);by.get(k).push(c)});
+  by.forEach(cs=>{const best=canonOf(cs.map(c=>String(c[f]).trim()));cs.forEach(c=>{if(c[f]!==best)c[f]=best})})};
+ g(c=>bkey(c.marca),'marca');g(c=>bkey(c.marca)+'|'+nkey(c.modelo),'modelo')}
 // Huellas del último estado conocido: si algo cambia, se le pone la hora (u) para saber qué versión es más nueva.
 let snapC=new Map(),snapCfg='',snapQ=new Map();
 const sansU=o=>{const r=Object.assign({},o);delete r.u;return JSON.stringify(r)};
 const cfgKey=()=>JSON.stringify([S.pr,S.trips,S.wN,S.wE,S.wG||{},S.routes,S.rp]);
 function snapAll(){snapC=new Map(S.cars.map(c=>[String(c.id),sansU(c)]));snapCfg=cfgKey();snapQ=new Map(Q.items.map(x=>[x.yt,sansU(x)]))}
-function trackAll(){const now=Date.now();let ch=false;S.del=S.del||{};Q.qdel=Q.qdel||{};
+function trackAll(){normNames();const now=Date.now();let ch=false;S.del=S.del||{};Q.qdel=Q.qdel||{};
  const seen=new Set();S.cars.forEach(c=>{const k=String(c.id),v=sansU(c);seen.add(k);if(snapC.get(k)!==v){c.u=now;snapC.set(k,v);ch=true}});
  [...snapC.keys()].forEach(k=>{if(!seen.has(k)){S.del[k]=now;snapC.delete(k);ch=true}});
  const ck=cfgKey();if(ck!==snapCfg){S.cfgT=now;snapCfg=ck;ch=true}
@@ -1215,7 +1225,7 @@ async function syncNow(){if(!syOn())return;if(syncing){syncAgain=true;return}
   trackAll();const before=JSON.stringify(localDoc());
   applyDoc(mergeDoc(localDoc(),j.doc));
   const changed=JSON.stringify(localDoc())!==before;
-  rawSave();snapAll();syOk=Date.now();
+  rawSave();snapAll();normNames();syOk=Date.now();
   setSy2('Sincronizado a las '+new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}));
   if(changed){const a=document.activeElement,typing=a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName);
    if(typing){refresh();renderQ()}else renderAll();schedule(500)}
@@ -1243,7 +1253,7 @@ const brandLogo=m=>`https://cdn.jsdelivr.net/gh/filippofilip95/car-logos-dataset
 function pickBrand(m){S.pickBrand=m;S.pickModel=null;save();renderPick();const b=$('pickbox');if(b)b.scrollIntoView({block:'start'})}
 function pickModel(k){S.pickModel=k;save();renderPick();const b=$('pickbox');if(b)b.scrollIntoView({block:'start'})}
 // Modelo sin distinguir mayúsculas ni espacios (Ioniq 5 = IONIQ 5)
-const modelKey=c=>lc(c.modelo).replace(/\s+/g,' ')||'(sin modelo)';
+const modelKey=c=>nkey(c.modelo)||'(sin modelo)';
 // Umbral de datos completos para que un coche salga en el selector de Comparar.
 function setCmpMin(v){S.cmpMin=Math.max(0,Math.min(100,+v||0));save();renderPick()}
 function renderPick(){const F=filt(),mn=+S.cmpMin||0,L=F.filter(c=>completeness(c)>=mn),oc=F.length-L.length,by={},cmp=(a,b)=>a.localeCompare(b,'es',{sensitivity:'base'});
@@ -1503,7 +1513,7 @@ function imp(){try{const d=JSON.parse($('io').value);if(!d.cars)throw 0;S=d;S.f=
 function refresh(){renderTable();renderCompare();renderRank();renderChart();pageSub()}
 function renderAll(){renderQ();renderFilters();renderTabs();renderSettings();renderWeights();renderChartSel();renderEdit();refresh()}
 S.cars.forEach(c=>{if(!c.u)c.u=1});Q.items.forEach(x=>{if(!x.u)x.u=1});
-snapAll();
+snapAll();normNames();
 Q.items.forEach(x=>{if(x.st==='proc'&&(!x.by||x.by===DEV)){x.st='pend';x.msg='Interrumpido al cerrar la página; se reintenta'}});
 applySide();$('lbox').open=lsGet('cmp2_lbox')!=='0';$('gbox').open=lsGet('cmp2_gbox')!=='0';save();renderAll();$('vbox').open=!S.cars.length||Q.items.some(x=>x.st==='pend'||x.st==='proc'||x.st==='err');schedule(1500);takeShared();syncNow();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)))navigator.serviceWorker.register('sw.js').catch(()=>{});
